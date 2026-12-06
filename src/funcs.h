@@ -52,5 +52,10 @@ int readInfoHeader(char *);
 int reduceImage(char *, char *, uint);
 int checkfile(char *);
 int resizeImage(char *, char *, uint, uint);
+int hideImage(char *, char *, char *, uint);
+
+// helper
+int create_file(int *, char *);
+int get_headers(int, FileHeader *, InfoHeader *);
 int ErrorAndClose(char *, int, int);
 #endif

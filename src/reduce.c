@@ -1,5 +1,4 @@
 #include "funcs.h"
-#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -25,17 +24,11 @@ int case_8pallete(char *input_file_path, char *output_file_path, uint k) {
   }
   FileHeader input_fh;
   InfoHeader input_ih;
-  if (read(fd_input, &input_fh, sizeof(input_fh)) != sizeof(input_fh) ||
-      read(fd_input, &input_ih, sizeof(input_ih)) != sizeof(input_ih)) {
-    fprintf(stderr, "Error: File is too short for a bitmap header\n");
-    close(fd_input);
+
+  if (get_headers(fd_input, &input_fh, &input_ih) != EXIT_SUCCESS) {
     return EXIT_FAILURE;
   }
-  if (input_fh.signature != 0x4D42) {
-    fprintf(stderr, "Error: Not a bitmap (signature is not BM)\n");
-    close(fd_input);
-    return EXIT_FAILURE;
-  }
+
   FileHeader output_fh = input_fh;
   InfoHeader output_ih = input_ih;
 
@@ -59,11 +52,9 @@ int case_8pallete(char *input_file_path, char *output_file_path, uint k) {
   output_fh.dataOffset += pallete_size;
   output_fh.fileSize = output_fh.dataOffset + output_ih.imageSize;
 
-  int fd_output = open(output_file_path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-  if (fd_output == -1) {
-    perror("Error: Could not open file");
-    close(fd_output);
-    free(pallete);
+  int fd_output;
+  if (create_file(&fd_output, output_file_path) != EXIT_SUCCESS) {
+    close(fd_input);
     return EXIT_FAILURE;
   }
 
@@ -149,17 +140,10 @@ int case_16pallete(char *input_file_path, char *output_file_path, uint k) {
   }
   FileHeader input_fh;
   InfoHeader input_ih;
-  if (read(fd_input, &input_fh, sizeof(input_fh)) != sizeof(input_fh) ||
-      read(fd_input, &input_ih, sizeof(input_ih)) != sizeof(input_ih)) {
-    fprintf(stderr, "Error: File is too short for a bitmap header\n");
-    close(fd_input);
+  if (get_headers(fd_input, &input_fh, &input_ih) != EXIT_SUCCESS) {
     return EXIT_FAILURE;
   }
-  if (input_fh.signature != 0x4D42) {
-    fprintf(stderr, "Error: Not a bitmap (signature is not BM)\n");
-    close(fd_input);
-    return EXIT_FAILURE;
-  }
+
   FileHeader output_fh = input_fh;
   InfoHeader output_ih = input_ih;
 
@@ -177,10 +161,9 @@ int case_16pallete(char *input_file_path, char *output_file_path, uint k) {
   output_fh.dataOffset += pallete_size;
   output_fh.fileSize = output_fh.dataOffset + output_ih.imageSize;
 
-  int fd_output = open(output_file_path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-  if (fd_output == -1) {
-    perror("Error: Could not open file");
-    close(fd_output);
+  int fd_output;
+  if (create_file(&fd_output, output_file_path) != EXIT_SUCCESS) {
+    close(fd_input);
     return EXIT_FAILURE;
   }
 
@@ -251,16 +234,7 @@ int case_nopallete(char *input_file_path, char *output_file_path, uint k) {
 
   FileHeader input_fh;
   InfoHeader input_ih;
-  if (read(fd_input, &input_fh, sizeof(input_fh)) != sizeof(input_fh) ||
-      read(fd_input, &input_ih, sizeof(input_ih)) != sizeof(input_ih)) {
-    fprintf(stderr, "Error: File is too short for a bitmap header\n");
-    close(fd_input);
-    return EXIT_FAILURE;
-  }
-
-  if (input_fh.signature != 0x4D42) {
-    fprintf(stderr, "Error: Not a bitmap (signature is not BM)\n");
-    close(fd_input);
+  if (get_headers(fd_input, &input_fh, &input_ih) != EXIT_SUCCESS) {
     return EXIT_FAILURE;
   }
 
