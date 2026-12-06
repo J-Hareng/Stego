@@ -36,6 +36,12 @@ typedef struct {
 #pragma pack(pop)
 
 typedef struct {
+  FileHeader fh;
+  InfoHeader ih;
+  int fd;
+} BmpFile;
+
+typedef struct {
   uint8_t b;
   uint8_t g;
   uint8_t r;
@@ -58,4 +64,8 @@ int hideImage(char *, char *, char *, uint);
 int create_file(int *, char *);
 int get_headers(int, FileHeader *, InfoHeader *);
 int ErrorAndClose(char *, int, int);
+int Open_bmp_file(BmpFile *, char *);
+int Copy_and_create_file(BmpFile *, BmpFile *, char *);
+int WriteHeader(BmpFile *);
+
 #endif
