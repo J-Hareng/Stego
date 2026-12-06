@@ -1,6 +1,7 @@
 #include "funcs.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/types.h>
 
 int main(int argc, char *argv[]) {
   if (argc <= 2) {
@@ -40,16 +41,20 @@ int main(int argc, char *argv[]) {
     return resizeImage(input_file_path, output_file_path, new_width,
                        new_height);
   } else if (strcmp(arg, "reduce") == 0) {
-    if (argc != 5) {
+
+    if (!(argc == 4 || argc == 6)) {
       fprintf(stderr,
-              "Usage: %s reduce <input_file.bmp> <output_file.bmp> <ammout> \n",
+              "Usage: %s reduce <input_file.bmp> <output_file.bmp> [-bits] \n",
               argv[0]);
       return EXIT_FAILURE;
     }
 
     char *input_file_path = argv[2];
     char *output_file_path = argv[3];
-    uint k = atoi(argv[4]);
+    u_int8_t k = 1;
+    if (argc == 6 && strcmp(argv[4], "-bits") == 0) {
+      k = atoi(argv[5]);
+    }
 
     return reduceImage(input_file_path, output_file_path, k);
   };
