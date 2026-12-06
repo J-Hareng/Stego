@@ -1,0 +1,70 @@
+#include "funcs.h"
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(int argc, char *argv[]) {
+  if (argc <= 2) {
+    fprintf(stderr, "Usage: %s <command> <file.bmp>\n", argv[0]);
+    return EXIT_FAILURE;
+  }
+  char *arg = argv[1];
+
+  if (strcmp(arg, "info") == 0) {
+    char *path = argv[2];
+    if (path == NULL || checkfile(path) == EXIT_FAILURE) {
+      fprintf(stderr, "Error: %s is not a valid file.\n", path);
+      return EXIT_FAILURE;
+    }
+    printf("File info:\n");
+    return readInfoHeader(path);
+
+  } else if (strcmp(arg, "resize") == 0) {
+    if (argc != 6) {
+      fprintf(stderr,
+              "Usage: %s resize <input_file.bmp> <output_file.bmp> <new_width> "
+              "<new_height> \n",
+              argv[0]);
+      return EXIT_FAILURE;
+    }
+
+    char *input_file_path = argv[2];
+    char *output_file_path = argv[3];
+    uint new_width = atoi(argv[4]);
+    uint new_height = atoi(argv[5]);
+
+    if (new_width <= 0 || new_height <= 0) {
+      fprintf(stderr, "Width and height must be positive integers.\n");
+      return EXIT_FAILURE;
+    }
+
+    return resizeImage(input_file_path, output_file_path, new_width,
+                       new_height);
+  } else if (strcmp(arg, "reduce") == 0) {
+    if (argc != 5) {
+      fprintf(stderr,
+              "Usage: %s reduce <input_file.bmp> <output_file.bmp> <ammout> \n",
+              argv[0]);
+      return EXIT_FAILURE;
+    }
+
+    char *input_file_path = argv[2];
+    char *output_file_path = argv[3];
+    uint k = atoi(argv[4]);
+
+    return reduceImage(input_file_path, output_file_path, k);
+  };
+
+  printf("Invalid argument\n");
+  return EXIT_SUCCESS;
+}
+
+int checkfile(char *filename) {
+  int fd = open(filename, O_RDONLY);
+  if (fd == -1) {
+    perror("Error: Could not open file");
+    return EXIT_FAILURE;
+  }
+
+  close(fd);
+  return EXIT_SUCCESS;
+}
