@@ -5,6 +5,13 @@
 #include <stdlib.h>
 #include <unistd.h>
 
+int ErrorAndClose(char *message, int file1, int file2) {
+  perror(message);
+  close(file1);
+  close(file2);
+  return EXIT_FAILURE;
+}
+
 int resizeImage(char *input_file, char *output_file, uint new_width,
                 uint new_height) {
 
@@ -56,7 +63,7 @@ int resizeImage(char *input_file, char *output_file, uint new_width,
   // copy color
   if (lseek(fd_input, input_fh.dataOffset, SEEK_SET) == -1 ||
       lseek(fd_output, output_fh.dataOffset, SEEK_SET) == -1) {
-    return Error("Error: lseek failed\n", fd_input, fd_output);
+    return ErrorAndClose("Error: lseek failed\n", fd_input, fd_output);
   }
 
   Color read_buffer;
@@ -77,20 +84,20 @@ int resizeImage(char *input_file, char *output_file, uint new_width,
 
       if (lseek(fd_input, input_fh.dataOffset + (quell_index), SEEK_SET) ==
           -1) {
-        return Error("Error: lseek failed\n", fd_input, fd_output);
+        return ErrorAndClose("Error: lseek failed\n", fd_input, fd_output);
       }
       if (read(fd_input, &read_buffer, sizeof(Color)) != sizeof(Color)) {
-        return Error("Error: read failed", fd_input, fd_output);
+        return ErrorAndClose("Error: read failed", fd_input, fd_output);
       }
 
       if (write(fd_output, &read_buffer, sizeof(Color)) == -1) {
-        return Error("Error: wrie failed\n", fd_input, fd_output);
+        return ErrorAndClose("Error: wrie failed\n", fd_input, fd_output);
       }
     }
 
     for (uint p = 0; p < padding; p++) {
       if (write(fd_output, &zero, 1) == -1) {
-        return Error("Error: wrie failed\n", fd_input, fd_output);
+        return ErrorAndClose("Error: wrie failed\n", fd_input, fd_output);
       }
     }
   }

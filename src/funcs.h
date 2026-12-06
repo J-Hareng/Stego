@@ -51,11 +51,5 @@ int readInfoHeader(char *);
 int reduceImage(char *, char *, uint);
 int checkfile(char *);
 int resizeImage(char *, char *, uint, uint);
-
-int Error(char *message, int file1, int file2) {
-  perror(message);
-  close(file1);
-  close(file2);
-  return EXIT_FAILURE;
-}
+int ErrorAndClose(char *, int, int);
 #endif

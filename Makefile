@@ -4,7 +4,7 @@ obj_path = obj
 CC = gcc
 CFLAGS = -Wall -Wextra -I .
 DEPS = $(src_path)/funcs.h
-OBJ = $(obj_path)/main.o $(obj_path)/info.o $(obj_path)/resize.o
+OBJ = $(obj_path)/main.o $(obj_path)/info.o $(obj_path)/resize.o $(obj_path)/reduce.o
 
 obj/%.o: src/%.c $(DEPS)
 		$(CC) -c -o $@ $< $(CFLAGS)
