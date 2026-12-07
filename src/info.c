@@ -27,7 +27,6 @@ int readInfoHeader(char *filename) {
     close(fd);
     return EXIT_FAILURE;
   }
-
   printf("File size:      %u bytes\n", fh.fileSize);
   printf("Data offset:    %u\n", fh.dataOffset);
   printf("Header size:    %u\n", ih.headerSize);

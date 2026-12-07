@@ -52,13 +52,53 @@ int main(int argc, char *argv[]) {
     char *input_file_path = argv[2];
     char *output_file_path = argv[3];
     u_int8_t k = 1;
+
     if (argc == 6 && strcmp(argv[4], "-bits") == 0) {
       k = atoi(argv[5]);
     }
 
     return reduceImage(input_file_path, output_file_path, k);
-  };
+  } else if (strcmp(arg, "hide") == 0) {
 
+    if (!(argc == 5 || argc == 7)) {
+      fprintf(stderr,
+              "Usage: %s hide <cover.bmp> <secret.bmp> <output_file.bmp> "
+              "[-bits] \n",
+              argv[0]);
+      return EXIT_FAILURE;
+    }
+
+    char *cover_file_path = argv[2];
+    char *secret_file_path = argv[3];
+    char *output_file_path = argv[4];
+    u_int8_t k = 1;
+
+    if (argc == 7 && strcmp(argv[5], "-bits") == 0) {
+      printf("%d", atoi(argv[6]));
+      k = atoi(argv[6]);
+    }
+
+    return hideImage(cover_file_path, secret_file_path, output_file_path, k);
+  } else if (strcmp(arg, "reveal") == 0) {
+
+    if (!(argc == 4 || argc == 6)) {
+      fprintf(stderr,
+              "Usage: %s hide <cover.bmp> <secret.bmp> <output_file.bmp> "
+              "[-bits] \n",
+              argv[0]);
+      return EXIT_FAILURE;
+    }
+
+    char *input_file_path = argv[2];
+    char *output_file_path = argv[3];
+    u_int8_t k = 1;
+
+    if (argc == 6 && strcmp(argv[4], "-bits") == 0) {
+      k = atoi(argv[5]);
+    }
+
+    return reveal(input_file_path, output_file_path);
+  };
   printf("Invalid argument\n");
   return EXIT_SUCCESS;
 }

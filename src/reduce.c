@@ -17,23 +17,23 @@ u_int8_t reduce(Color color, int k) {
 }
 
 int case_8pallete(char *input_file_path, char *output_file_path, uint k) {
-  int fd_input = open(input_file_path, O_RDONLY);
-  if (fd_input == -1) {
-    perror("Error: Could not open file");
-    return EXIT_FAILURE;
-  }
-  FileHeader input_fh;
-  InfoHeader input_ih;
 
-  if (get_headers(fd_input, &input_fh, &input_ih) != EXIT_SUCCESS) {
+  BmpFile input_file;
+  if (openBmpFile(&input_file, input_file_path) != EXIT_SUCCESS) {
     return EXIT_FAILURE;
   }
 
-  FileHeader output_fh = input_fh;
-  InfoHeader output_ih = input_ih;
+  BmpFile output_file;
+  if (copyAndCreateFile(&output_file, &input_file, output_file_path) !=
+      EXIT_SUCCESS) {
+
+    close(input_file.fd);
+    return EXIT_FAILURE;
+  }
 
   char bits_per_pixel = 4;
   uint pallete_size = sizeof(PalleteColor) * 8;
+
   PalleteColor *pallete = malloc(pallete_size);
   for (int i = 0; i < 8; i++) {
     int b = (i >> k * 2) & 1;
@@ -44,91 +44,99 @@ int case_8pallete(char *input_file_path, char *output_file_path, uint k) {
     pallete[i] = color;
   }
 
-  uint32_t output_stride = (output_ih.width * bits_per_pixel + 31) / 32 * 4;
+  uint32_t output_stride =
+      (output_file.ih.width * bits_per_pixel + 31) / 32 * 4;
 
-  output_ih.imageSize = output_ih.height * output_stride;
-  output_ih.bitsPerPixel = bits_per_pixel;
-  output_ih.colorsUsed = 8;
-  output_fh.dataOffset += pallete_size;
-  output_fh.fileSize = output_fh.dataOffset + output_ih.imageSize;
+  output_file.ih.imageSize = output_file.ih.height * output_stride;
+  output_file.ih.bitsPerPixel = bits_per_pixel;
+  output_file.ih.colorsUsed = 8;
+  output_file.fh.dataOffset += pallete_size;
+  output_file.fh.fileSize =
+      output_file.fh.dataOffset + output_file.ih.imageSize;
 
-  int fd_output;
-  if (create_file(&fd_output, output_file_path) != EXIT_SUCCESS) {
-    close(fd_input);
+  if (writeHeader(&output_file) != EXIT_SUCCESS) {
+    free(pallete);
+    close(input_file.fd);
     return EXIT_FAILURE;
   }
 
-  write(fd_output, &output_fh, sizeof(FileHeader));
-  write(fd_output, &output_ih, sizeof(InfoHeader));
-
-  if (lseek(fd_output, sizeof(FileHeader) + sizeof(InfoHeader), SEEK_SET) ==
-      -1) {
+  if (lseek(output_file.fd, sizeof(FileHeader) + sizeof(InfoHeader),
+            SEEK_SET) == -1) {
     free(pallete);
-    return ErrorAndClose("Error: lseek failed\n", fd_input, fd_output);
+    return errorAndClose("Error: lseek failed\n", input_file.fd,
+                         output_file.fd);
   }
 
-  if (write(fd_output, pallete, pallete_size) != pallete_size) {
+  if (write(output_file.fd, pallete, pallete_size) != pallete_size) {
     free(pallete);
-    return ErrorAndClose("Error: lseek failed\n", fd_input, fd_output);
+    return errorAndClose("Error: lseek failed\n", output_file.fd,
+                         input_file.fd);
   }
   free(pallete);
 
-  int input_stride = (input_ih.width * 3 + 3) / 4 * 4;
+  int input_stride = (input_file.ih.width * 3 + 3) / 4 * 4;
 
-  int bytes_per_row = (output_ih.width + 1) / 2;
+  int bytes_per_row = (output_file.ih.width + 1) / 2;
   int padding = output_stride - bytes_per_row;
 
   Color read_buffer;
   char zero = 0;
 
-  for (int y = 0; y < output_ih.height; y++) {
+  for (int y = 0; y < output_file.ih.height; y++) {
 
-    if (lseek(fd_input, input_fh.dataOffset + (input_stride * y), SEEK_SET) ==
-        -1) {
-      return ErrorAndClose("Error: lseek failed\n", fd_input, fd_output);
+    if (lseek(input_file.fd, input_file.fh.dataOffset + (input_stride * y),
+              SEEK_SET) == -1) {
+      return errorAndClose("Error: lseek failed\n", output_file.fd,
+                           input_file.fd);
     }
 
-    for (int x = 0; x < output_ih.width / 2; x++) {
+    for (int x = 0; x < output_file.ih.width / 2; x++) {
       // read first nibble
-      if (read(fd_input, &read_buffer, sizeof(Color)) != sizeof(Color)) {
-        return ErrorAndClose("Error: read failed", fd_input, fd_output);
+      if (read(input_file.fd, &read_buffer, sizeof(Color)) != sizeof(Color)) {
+        return errorAndClose("Error: read failed", output_file.fd,
+                             input_file.fd);
       }
       // 0xxx0000
       char index = reduce(read_buffer, k) << 4;
 
-      if (read(fd_input, &read_buffer, sizeof(Color)) != sizeof(Color)) {
-        return ErrorAndClose("Error: read failed", fd_input, fd_output);
+      if (read(input_file.fd, &read_buffer, sizeof(Color)) != sizeof(Color)) {
+        return errorAndClose("Error: read failed", output_file.fd,
+                             input_file.fd);
       }
 
       // 0xxx0xxx
       index = index | reduce(read_buffer, k);
 
-      if (write(fd_output, &index, 1) == -1) {
-        return ErrorAndClose("Error: wrie failed\n", fd_input, fd_output);
+      if (write(output_file.fd, &index, 1) == -1) {
+        return errorAndClose("Error: wrie failed\n", output_file.fd,
+                             input_file.fd);
       }
     }
 
     // add last nibble if uneaven
-    if (output_ih.width % 2) {
-      if (read(fd_input, &read_buffer, sizeof(Color)) != sizeof(Color)) {
-        return ErrorAndClose("Error: read failed", fd_input, fd_output);
+    if (output_file.ih.width % 2) {
+      if (read(input_file.fd, &read_buffer, sizeof(Color)) != sizeof(Color)) {
+        return errorAndClose("Error: read failed", output_file.fd,
+                             input_file.fd);
       }
 
       char index = reduce(read_buffer, k) << 4;
-      if (write(fd_output, &index, 1) == -1) {
-        return ErrorAndClose("Error: wrie failed\n", fd_input, fd_output);
+      if (write(output_file.fd, &index, 1) == -1) {
+        return errorAndClose("Error: wrie failed\n", output_file.fd,
+                             input_file.fd);
       }
     }
 
     for (uint p = 0; p < padding; p++) {
-      if (write(fd_output, &zero, 1) == -1) {
-        return ErrorAndClose("Error: wrie failed\n", fd_input, fd_output);
+      if (write(output_file.fd, &zero, 1) == -1) {
+        return errorAndClose("Error: wrie failed\n", output_file.fd,
+                             input_file.fd);
       }
     }
   }
 
-  close(fd_output);
-  close(fd_input);
+  close(output_file.fd);
+  close(input_file.fd);
   return EXIT_SUCCESS;
 }
 
@@ -140,7 +148,7 @@ int case_16pallete(char *input_file_path, char *output_file_path, uint k) {
   }
   FileHeader input_fh;
   InfoHeader input_ih;
-  if (get_headers(fd_input, &input_fh, &input_ih) != EXIT_SUCCESS) {
+  if (getHeaders(fd_input, &input_fh, &input_ih) != EXIT_SUCCESS) {
     return EXIT_FAILURE;
   }
 
@@ -162,7 +170,7 @@ int case_16pallete(char *input_file_path, char *output_file_path, uint k) {
   output_fh.fileSize = output_fh.dataOffset + output_ih.imageSize;
 
   int fd_output;
-  if (create_file(&fd_output, output_file_path) != EXIT_SUCCESS) {
+  if (createFile(&fd_output, output_file_path) != EXIT_SUCCESS) {
     close(fd_input);
     return EXIT_FAILURE;
   }
@@ -184,7 +192,7 @@ int case_16pallete(char *input_file_path, char *output_file_path, uint k) {
     pallete[i] = color;
   }
   if (write(fd_output, pallete, pallete_size) != pallete_size) {
-    return ErrorAndClose("Error: lseek failed\n", fd_input, fd_output);
+    return errorAndClose("Error: lseek failed\n", fd_input, fd_output);
   }
   free(pallete);
 
@@ -199,23 +207,23 @@ int case_16pallete(char *input_file_path, char *output_file_path, uint k) {
 
     if (lseek(fd_input, input_fh.dataOffset + (input_stride * y), SEEK_SET) ==
         -1) {
-      return ErrorAndClose("Error: lseek failed\n", fd_input, fd_output);
+      return errorAndClose("Error: lseek failed\n", fd_input, fd_output);
     }
 
     for (int x = 0; x < output_ih.width; x++) {
       if (read(fd_input, &read_buffer, sizeof(Color)) != sizeof(Color)) {
-        return ErrorAndClose("Error: read failed", fd_input, fd_output);
+        return errorAndClose("Error: read failed", fd_input, fd_output);
       }
       // 00xxxxxx
       uint8_t index = reduce(read_buffer, k);
       if (write(fd_output, &index, 1) == -1) {
-        return ErrorAndClose("Error: wrie failed\n", fd_input, fd_output);
+        return errorAndClose("Error: wrie failed\n", fd_input, fd_output);
       }
     }
 
     for (uint p = 0; p < padding; p++) {
       if (write(fd_output, &zero, 1) == -1) {
-        return ErrorAndClose("Error: wrie failed\n", fd_input, fd_output);
+        return errorAndClose("Error: wrie failed\n", fd_input, fd_output);
       }
     }
   }
@@ -234,7 +242,7 @@ int case_nopallete(char *input_file_path, char *output_file_path, uint k) {
 
   FileHeader input_fh;
   InfoHeader input_ih;
-  if (get_headers(fd_input, &input_fh, &input_ih) != EXIT_SUCCESS) {
+  if (getHeaders(fd_input, &input_fh, &input_ih) != EXIT_SUCCESS) {
     return EXIT_FAILURE;
   }
 
@@ -257,13 +265,13 @@ int case_nopallete(char *input_file_path, char *output_file_path, uint k) {
   for (int y = 0; y < input_ih.height; y++) {
 
     if (lseek(fd_input, input_fh.dataOffset + (stripe * y), SEEK_SET) == -1) {
-      return ErrorAndClose("Error: lseek failed\n", fd_input, fd_output);
+      return errorAndClose("Error: lseek failed\n", fd_input, fd_output);
     }
 
     for (int x = 0; x < input_ih.width; x++) {
 
       if (read(fd_input, &read_buffer, sizeof(Color)) != sizeof(Color)) {
-        return ErrorAndClose("Error: read failed", fd_input, fd_output);
+        return errorAndClose("Error: read failed", fd_input, fd_output);
       }
       uint8_t mask = 0xFF << (8 - k);
       //((1u << k) - 1) == 2**k -1
@@ -273,13 +281,13 @@ int case_nopallete(char *input_file_path, char *output_file_path, uint k) {
       read_buffer.b = (read_buffer.b & mask);
 
       if (write(fd_output, &read_buffer, sizeof(Color)) == -1) {
-        return ErrorAndClose("Error: wrie failed\n", fd_input, fd_output);
+        return errorAndClose("Error: wrie failed\n", fd_input, fd_output);
       }
     }
 
     for (int p = 0; p < padding; p++) {
       if (write(fd_output, &zero, 1) == -1) {
-        return ErrorAndClose("Error: wrie failed\n", fd_input, fd_output);
+        return errorAndClose("Error: wrie failed\n", fd_input, fd_output);
       }
     }
   }

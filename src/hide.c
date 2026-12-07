@@ -1,4 +1,5 @@
 #include "funcs.h"
+#include <stdint.h>
 #include <stdlib.h>
 #include <unistd.h>
 
@@ -9,11 +10,11 @@ int hideImage(char *input_file_cover_path, char *input_file_secret_path,
 
   BmpFile cover_file;
   BmpFile secret_file;
-  if (Open_bmp_file(&cover_file, input_file_cover_path) != EXIT_SUCCESS) {
+  if (openBmpFile(&cover_file, input_file_cover_path) != EXIT_SUCCESS) {
     return EXIT_FAILURE;
   }
 
-  if (Open_bmp_file(&cover_file, input_file_cover_path) != EXIT_SUCCESS) {
+  if (openBmpFile(&secret_file, input_file_secret_path) != EXIT_SUCCESS) {
     close(cover_file.fd);
     return EXIT_FAILURE;
   }
@@ -22,14 +23,16 @@ int hideImage(char *input_file_cover_path, char *input_file_secret_path,
       secret_file.ih.height != cover_file.ih.height) {
     close(secret_file.fd);
     // Resize if needed
+
     if (resizeImage(input_file_secret_path, rescaled_secret_name,
-                    cover_file.ih.width, cover_file.ih.width) != EXIT_SUCCESS) {
+                    cover_file.ih.width,
+                    cover_file.ih.height) != EXIT_SUCCESS) {
       close(cover_file.fd);
       return EXIT_FAILURE;
     }
 
     // Open file up again
-    if (Open_bmp_file(&cover_file, rescaled_secret_name) != EXIT_SUCCESS) {
+    if (openBmpFile(&secret_file, rescaled_secret_name) != EXIT_SUCCESS) {
       close(cover_file.fd);
       return EXIT_FAILURE;
     }
@@ -37,16 +40,20 @@ int hideImage(char *input_file_cover_path, char *input_file_secret_path,
 
   // Copy headers form cover
   BmpFile output_file;
-  if (Copy_and_create_file(&output_file, &cover_file, output_file_path) !=
-      EXIT_FAILURE) {
+  if (copyAndCreateFile(&output_file, &cover_file, output_file_path) !=
+      EXIT_SUCCESS) {
 
     close(secret_file.fd);
     return EXIT_FAILURE;
   }
 
-  if (WriteHeader(&output_file) != EXIT_SUCCESS) {
+  uint32_t mark = (char)'S' << 24 | (char)'G' << 16 | (uint16_t)k;
+  output_file.fh.reserved = mark;
+
+  if (writeHeader(&output_file) != EXIT_SUCCESS) {
     close(secret_file.fd);
     close(cover_file.fd);
+    return EXIT_FAILURE;
   }
 
   // possition both files
@@ -59,6 +66,7 @@ int hideImage(char *input_file_cover_path, char *input_file_secret_path,
     close(secret_file.fd);
     close(cover_file.fd);
     close(output_file.fd);
+    return EXIT_FAILURE;
   }
 
   char zero = 0;
@@ -77,12 +85,13 @@ int hideImage(char *input_file_cover_path, char *input_file_secret_path,
 
     // move pointer to next row;
     if (lseek(secret_file.fd, ptr, SEEK_SET) == -1 ||
-        lseek(cover_file.fd, ptr, SEEK_SET) != -1) {
+        lseek(cover_file.fd, ptr, SEEK_SET) == -1) {
 
       perror("lseek failed to possition files");
       close(secret_file.fd);
       close(cover_file.fd);
       close(output_file.fd);
+      return EXIT_FAILURE;
     }
 
     for (int j = 0; j < output_file.ih.width; j++) {
@@ -94,16 +103,17 @@ int hideImage(char *input_file_cover_path, char *input_file_secret_path,
         close(secret_file.fd);
         close(cover_file.fd);
         close(output_file.fd);
+        return EXIT_FAILURE;
       }
 
-      uint8_t mask = 0xFF << (8 - k);
-      uint8_t R = (read_buffer_secret.r & mask);
-      uint8_t G = (read_buffer_secret.g & mask);
+      uint8_t mask = 0xFF << k;
+      uint8_t R = (read_buffer_cover.r & mask);
+      uint8_t G = (read_buffer_cover.g & mask);
       uint8_t B = (read_buffer_cover.b & mask);
 
-      new_color_buffer.r = R | read_buffer_secret.r >> (8 - k);
-      new_color_buffer.g = G | read_buffer_secret.g >> (8 - k);
-      new_color_buffer.b = B | read_buffer_secret.b >> (8 - k);
+      new_color_buffer.r = R | (read_buffer_secret.r >> (8 - k));
+      new_color_buffer.g = G | (read_buffer_secret.g >> (8 - k));
+      new_color_buffer.b = B | (read_buffer_secret.b >> (8 - k));
 
       if (write(output_file.fd, &new_color_buffer, sizeof(new_color_buffer)) !=
           sizeof(new_color_buffer)) {
@@ -112,6 +122,7 @@ int hideImage(char *input_file_cover_path, char *input_file_secret_path,
         close(secret_file.fd);
         close(cover_file.fd);
         close(output_file.fd);
+        return EXIT_FAILURE;
       }
     }
 
@@ -122,6 +133,7 @@ int hideImage(char *input_file_cover_path, char *input_file_secret_path,
         close(secret_file.fd);
         close(cover_file.fd);
         close(output_file.fd);
+        return EXIT_FAILURE;
       }
     }
   }

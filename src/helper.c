@@ -2,8 +2,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 
-int get_headers(int fd, FileHeader *fh, InfoHeader *ih) {
-
+int getHeaders(int fd, FileHeader *fh, InfoHeader *ih) {
   if (read(fd, fh, sizeof(FileHeader)) != sizeof(FileHeader) ||
       read(fd, ih, sizeof(InfoHeader)) != sizeof(InfoHeader)) {
     fprintf(stderr, "Error: File is too short for a bitmap header\n");
@@ -20,7 +19,7 @@ int get_headers(int fd, FileHeader *fh, InfoHeader *ih) {
   return EXIT_SUCCESS;
 }
 
-int create_file(int *fd, char *path) {
+int createFile(int *fd, char *path) {
   *fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
   if (*fd == -1) {
     perror("Error: Could not open file ");
@@ -31,7 +30,7 @@ int create_file(int *fd, char *path) {
   return EXIT_SUCCESS;
 }
 
-int Open_bmp_file(BmpFile *bmp_file, char *path) {
+int openBmpFile(BmpFile *bmp_file, char *path) {
 
   int fd = open(path, O_RDONLY);
   if (fd == -1) {
@@ -41,7 +40,7 @@ int Open_bmp_file(BmpFile *bmp_file, char *path) {
 
   FileHeader fh;
   InfoHeader ih;
-  if (get_headers(fd, &fh, &ih) != EXIT_SUCCESS) {
+  if (getHeaders(fd, &fh, &ih) != EXIT_SUCCESS) {
     close(fd);
     return EXIT_FAILURE;
   }
@@ -53,10 +52,10 @@ int Open_bmp_file(BmpFile *bmp_file, char *path) {
   return EXIT_SUCCESS;
 }
 
-int Copy_and_create_file(BmpFile *destination_bmp, BmpFile *source_bmp,
-                         char *path) {
+int copyAndCreateFile(BmpFile *destination_bmp, BmpFile *source_bmp,
+                      char *path) {
   int fd;
-  if (create_file(&fd, path) != EXIT_SUCCESS) {
+  if (createFile(&fd, path) != EXIT_SUCCESS) {
     close(source_bmp->fd);
     return EXIT_FAILURE;
   };
@@ -68,7 +67,7 @@ int Copy_and_create_file(BmpFile *destination_bmp, BmpFile *source_bmp,
   return EXIT_SUCCESS;
 }
 
-int WriteHeader(BmpFile *bmp_file) {
+int writeHeader(BmpFile *bmp_file) {
 
   lseek(bmp_file->fd, 0, SEEK_SET);
 
@@ -77,8 +76,8 @@ int WriteHeader(BmpFile *bmp_file) {
     close(bmp_file->fd);
     return EXIT_FAILURE;
   }
-  if (write(bmp_file->fd, &bmp_file->ih, sizeof(FileHeader)) !=
-      sizeof(FileHeader)) {
+  if (write(bmp_file->fd, &bmp_file->ih, sizeof(InfoHeader)) !=
+      sizeof(InfoHeader)) {
     close(bmp_file->fd);
     return EXIT_FAILURE;
   }

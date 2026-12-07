@@ -59,13 +59,14 @@ int reduceImage(char *, char *, uint);
 int checkfile(char *);
 int resizeImage(char *, char *, uint, uint);
 int hideImage(char *, char *, char *, uint);
-
+int reveal(char *, char *);
 // helper
-int create_file(int *, char *);
-int get_headers(int, FileHeader *, InfoHeader *);
-int ErrorAndClose(char *, int, int);
-int Open_bmp_file(BmpFile *, char *);
-int Copy_and_create_file(BmpFile *, BmpFile *, char *);
-int WriteHeader(BmpFile *);
+int createFile(int *, char *);
+int getHeaders(int, FileHeader *, InfoHeader *);
+int errorAndClose(char *, int, int);
+
+int openBmpFile(BmpFile *, char *);
+int copyAndCreateFile(BmpFile *, BmpFile *, char *);
+int writeHeader(BmpFile *);
 
 #endif

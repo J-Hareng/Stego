@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 
-int ErrorAndClose(char *message, int file1, int file2) {
+int errorAndClose(char *message, int file1, int file2) {
   perror(message);
   close(file1);
   close(file2);
@@ -23,7 +23,7 @@ int resizeImage(char *input_file, char *output_file, uint new_width,
 
   FileHeader input_fh;
   InfoHeader input_ih;
-  if (get_headers(fd_input, &input_fh, &input_ih) != EXIT_SUCCESS) {
+  if (getHeaders(fd_input, &input_fh, &input_ih) != EXIT_SUCCESS) {
     return EXIT_FAILURE;
   }
 
@@ -32,7 +32,7 @@ int resizeImage(char *input_file, char *output_file, uint new_width,
 
   // setup new file header
   int fd_output;
-  if (create_file(&fd_output, output_file) != EXIT_SUCCESS) {
+  if (createFile(&fd_output, output_file) != EXIT_SUCCESS) {
     close(fd_input);
     return EXIT_FAILURE;
   };
@@ -54,7 +54,7 @@ int resizeImage(char *input_file, char *output_file, uint new_width,
   // copy color
   if (lseek(fd_input, input_fh.dataOffset, SEEK_SET) == -1 ||
       lseek(fd_output, output_fh.dataOffset, SEEK_SET) == -1) {
-    return ErrorAndClose("Error: lseek failed\n", fd_input, fd_output);
+    return errorAndClose("Error: lseek failed\n", fd_input, fd_output);
   }
 
   Color read_buffer;
@@ -75,20 +75,20 @@ int resizeImage(char *input_file, char *output_file, uint new_width,
 
       if (lseek(fd_input, input_fh.dataOffset + (quell_index), SEEK_SET) ==
           -1) {
-        return ErrorAndClose("Error: lseek failed\n", fd_input, fd_output);
+        return errorAndClose("Error: lseek failed\n", fd_input, fd_output);
       }
       if (read(fd_input, &read_buffer, sizeof(Color)) != sizeof(Color)) {
-        return ErrorAndClose("Error: read failed", fd_input, fd_output);
+        return errorAndClose("Error: read failed", fd_input, fd_output);
       }
 
       if (write(fd_output, &read_buffer, sizeof(Color)) == -1) {
-        return ErrorAndClose("Error: wrie failed\n", fd_input, fd_output);
+        return errorAndClose("Error: wrie failed\n", fd_input, fd_output);
       }
     }
 
     for (uint p = 0; p < padding; p++) {
       if (write(fd_output, &zero, 1) == -1) {
-        return ErrorAndClose("Error: wrie failed\n", fd_input, fd_output);
+        return errorAndClose("Error: wrie failed\n", fd_input, fd_output);
       }
     }
   }
