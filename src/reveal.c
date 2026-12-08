@@ -180,7 +180,6 @@ int writeK2Body(BmpFile *input_file, BmpFile *output_file, uint k) {
 }
 
 int writeKBody(BmpFile *input_file, BmpFile *output_file, uint k) {
-
   int stripe = (input_file->ih.width * sizeof(Color) + 3) / 4 * 4;
   int padding = stripe - input_file->ih.width * sizeof(Color);
 
@@ -195,16 +194,16 @@ int writeKBody(BmpFile *input_file, BmpFile *output_file, uint k) {
     }
 
     for (int x = 0; x < input_file->ih.width; x++) {
-
       if (read(input_file->fd, &read_buffer, sizeof(Color)) != sizeof(Color)) {
         return errorAndClose("Error: read failed", output_file->fd,
                              output_file->fd);
-      } //((1u << k) - 1) == 2**k -1
-      uint8_t mask = (1u << k) - 1;
+      }
+      //((1u << k) - 1) == 2**k-1
 
-      read_buffer.r = (read_buffer.r & mask) << (8 - k);
-      read_buffer.g = (read_buffer.g & mask) << (8 - k);
-      read_buffer.b = (read_buffer.b & mask) << (8 - k);
+      uint8_t mask = (1u << k) - 1;
+      read_buffer.r = (read_buffer.r & mask) * 255 / mask;
+      read_buffer.g = (read_buffer.g & mask) * 255 / mask;
+      read_buffer.b = (read_buffer.b & mask) * 255 / mask;
 
       if (write(output_file->fd, &read_buffer, sizeof(Color)) == -1) {
         return errorAndClose("Error: wrie failed\n", output_file->fd,
@@ -252,25 +251,30 @@ int reveal(char *input_file_path, char *output_file_path) {
   switch (k) {
   case 1:
     if (createPallete(&input_file, &output_file, k) != EXIT_SUCCESS) {
-      return errorAndClose("Error creating palette", input_file.fd,
-                           output_file.fd);
+      return EXIT_FAILURE;
     }
     if (writeK1Body(&input_file, &output_file, k) != EXIT_SUCCESS) {
-      return errorAndClose("Error writing body", input_file.fd, output_file.fd);
+      return EXIT_FAILURE;
     };
     break;
 
   case 2:
     if (createPallete(&input_file, &output_file, k) != EXIT_SUCCESS) {
-      return errorAndClose("Error creating palette", input_file.fd,
-                           output_file.fd);
+      return EXIT_FAILURE;
     }
     if (writeK2Body(&input_file, &output_file, k) != EXIT_SUCCESS) {
-      return errorAndClose("Error writing body", input_file.fd, output_file.fd);
+      return EXIT_FAILURE;
     };
     break;
   default:
+    if (writeHeader(&output_file) != EXIT_SUCCESS) {
+      close(input_file.fd);
+      return EXIT_FAILURE;
+    }
 
+    if (writeKBody(&input_file, &output_file, k) != EXIT_SUCCESS) {
+      return EXIT_FAILURE;
+    };
     break;
   }
 
